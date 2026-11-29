@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checklista Treningowa: Redukcja 90 kg → 77 kg</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Animacja odznaczania zadania */
+    @keyframes checkPop {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+
+    .check-animate {
+      animation: checkPop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Podświetlenie najbliższego treningu po kliknięciu przycisku */
+    @keyframes pulseHighlight {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+      50% { box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.28); }
+    }
+
+    .highlight-next {
+      animation: pulseHighlight 1.4s ease-in-out 2;
+      border-color: #0d9488 !important;
+    }
+
+    /* Płynny pasek przewijania dla filtrów na mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16 selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Górny pasek nawigacji / nagłówek -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Ikona postępu / celu -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Plan Redukcyjny 90 → 77 kg</h1>
+          <p class="text-xs text-slate-500 font-medium">Wt / Śr / Czw • godz. 21:00 • 24 tygodnie</p>
+        </div>
+      </div>
+
+      <button
+        id="btn-scroll-next"
+        type="button"
+        class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-xs transition cursor-pointer shrink-0"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3" />
+        </svg>
+        <span>Najbliższy trening</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Komunikat powitalny / toast systemowy -->
+    <div id="toast-box" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 max-w-[92vw]">
+      <span id="toast-icon" class="text-teal-400">✓</span>
+      <span id="toast-message">Zapisano postęp</span>
+    </div>
+
+    <!-- Sekcja 1: Panel Podsumowania Treningów i Wagi -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+      <!-- Karta Postępu Treningowego -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg">Postęp treningów</span>
+            <span id="workout-percent" class="text-lg font-extrabold text-teal-700">0%</span>
+          </div>
+
+          <div class="flex items-baseline justify-between mt-3 mb-2">
+            <div>
+              <span id="workout-completed-count" class="text-3xl font-extrabold text-slate-900">0</span>
+              <span class="text-sm font-semibold text-slate-500">/ 72 sesji</span>
+            </div>
+            <span id="workout-remaining-count" class="text-xs font-medium text-slate-500">Pozostało: 72</span>
+          </div>
+
+          <!-- Pasek postępu -->
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="workout-progress-bar" class="h-full bg-teal-600 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span class="text-slate-500 font-medium">Aktualny etap:</span>
+          <span id="current-stage-badge" class="font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">Etap 1: Adaptacja bazowa</span>
+        </div>
+      </div>
+
+      <!-- Karta Śledzenia Wagi -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">Cel wagowy: 90 → 77 kg</span>
+            <span id="weight-lost-badge" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">-0.0 kg</span>
+          </div>
+
+          <div class="flex items-baseline justify-between mt-3 mb-2">
+            <div>
+              <span class="text-xs text-slate-500 block">Aktualna waga</span>
+              <span id="current-weight-display" class="text-3xl font-extrabold text-slate-900">90.0</span>
+              <span class="text-sm font-semibold text-slate-500">kg</span>
+            </div>
+            <div class="text-right">
+              <span class="text-xs text-slate-500 block">Do celu (77 kg)</span>
+              <span id="weight-to-goal-display" class="text-base font-bold text-indigo-700">13.0 kg</span>
+            </div>
+          </div>
+
+          <!-- Pasek postępu redukcji wagi -->
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+            <div id="weight-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Formularz dodawania pomiaru wagi -->
+        <form id="weight-form" class="mt-4 pt-3.5 border-t border-slate-100 flex items-center gap-2">
+          <input
+            id="weight-input"
+            type="number"
+            step="0.1"
+            min="45"
+            max="200"
+            placeholder="Waga (np. 89.4)"
+            required
+            class="w-full text-sm px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+          />
+          <button
+            type="submit"
+            class="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0"
+          >
+            Zapisz
+          </button>
+          <button
+            id="btn-toggle-weight-history"
+            type="button"
+            title="Historia pomiarów wagi"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition cursor-pointer shrink-0"
+          >
+            Historia
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Rozwijana historia pomiarów wagi -->
+    <section id="weight-history-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-slate-900">Historia pomiarów masy ciała</h2>
+        <button id="btn-close-weight-history" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg">Zamknij ✕</button>
+      </div>
+      <div id="weight-history-list" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-sm">
+        <!-- Wypełniane dynamicznie przez JS -->
+      </div>
+    </section>
+
+    <!-- Sekcja 2: Wskazówki dla treningów o 21:00 (zwijana karta) -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <button
+        id="btn-toggle-tips"
+        type="button"
+        class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-50 transition cursor-pointer"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">🌙</span>
+          <div>
+            <span class="text-sm font-bold text-slate-900 block">Zasady treningów wieczornych o 21:00 i regeneracji</span>
+            <span class="text-xs text-slate-500">Kliknij, aby rozwinąć wskazówki (sen, nawodnienie, kolacja, tempo)</span>
+          </div>
+        </div>
+        <svg id="tips-chevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <div id="tips-content" class="hidden px-5 pb-5 pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-700">
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+          <p class="font-bold text-slate-900 mb-1">1. Wyłącznik tętna przed snem</p>
+          <p class="text-slate-600 leading-relaxed">Ostatnie 5 minut każdego treningu to spokojny marsz wyciszający. Dzięki temu kortyzol i tętno opadną przed pójściem spać.</p>
+        </div>
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+          <p class="font-bold text-slate-900 mb-1">2. Lekka kolacja po siłowni (ok. 22:15)</p>
+          <p class="text-slate-600 leading-relaxed">Zjedz lekki posiłek bogaty w białko (np. skyr, twaróg, chude mięso lub odżywka białkowa + owoc), unikaj ciężkostrawnych tłuszczów.</p>
+        </div>
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+          <p class="font-bold text-slate-900 mb-1">3. Technika bez podpierania się</p>
+          <p class="text-slate-600 leading-relaxed">Podczas marszu pod górę na bieżni i na schodach nie wieszaj się na poręczach — zmniejsza to wydatek kaloryczny nawet o 30%.</p>
+        </div>
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+          <p class="font-bold text-slate-900 mb-1">4. Nawodnienie i letni prysznic</p>
+          <p class="text-slate-600 leading-relaxed">Wypij 500–700 ml wody na treningu. Po powrocie weź letni prysznic, aby szybciej schłodzić organizm i ułatwić zasypianie.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sekcja 3: Pasek Filtrów (Etapy oraz Status) -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Filtry Etapów -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0" id="stage-filters">
+          <button type="button" data-stage="all" class="stage-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition cursor-pointer shrink-0">Wszystkie (72)</button>
+          <button type="button" data-stage="1" class="stage-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer shrink-0">Etap 1 (Tyg. 1–6)</button>
+          <button type="button" data-stage="2" class="stage-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer shrink-0">Etap 2 (Tyg. 7–12)</button>
+          <button type="button" data-stage="3" class="stage-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer shrink-0">Etap 3 (Tyg. 13–18)</button>
+          <button type="button" data-stage="4" class="stage-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer shrink-0">Etap 4 (Tyg. 19–24)</button>
+        </div>
+
+        <!-- Filtry Statusu -->
+        <div class="flex items-center gap-1.5 shrink-0" id="status-filters">
+          <button type="button" data-status="all" class="status-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 text-white transition cursor-pointer">Wszystkie</button>
+          <button type="button" data-status="todo" class="status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Do zrobienia</button>
+          <button type="button" data-status="done" class="status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Ukończone</button>
+        </div>
+      </div>
+
+      <!-- Opis wybranego etapu -->
+      <div id="stage-description-banner" class="text-xs text-slate-600 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-100 flex items-center justify-between gap-2">
+        <span id="stage-description-text">Wyświetlasz cały 24-tygodniowy plan redukcyjny (01.12.2026 – 13.05.2027).</span>
+        <span id="visible-counter" class="font-bold text-slate-800 shrink-0">72 treningi</span>
+      </div>
+    </section>
+
+    <!-- Sekcja 4: Lista 72 Treningów (Checklista) -->
+    <section id="workouts-container" class="space-y-3">
+      <!-- Generowane dynamicznie w JavaScript -->
+    </section>
+
+    <!-- Pusty stan gdy filtr nie znajdzie wyników -->
+    <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center">
+      <p class="text-base font-bold text-slate-800 mb-1">Brak treningów spełniających wybrane kryteria</p>
+      <p class="text-xs text-slate-500 mb-4">Zmień filtr etapu lub statusu, aby zobaczyć pozostałe sesje.</p>
+      <button id="btn-reset-filters" type="button" class="bg-teal-600 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-teal-700 cursor-pointer">Pokaż wszystkie treningi</button>
+    </div>
+
+    <!-- Sekcja 5: Narzędzia Kopii Zapasowej i Resetu -->
+    <footer class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs mt-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Zarządzanie danymi i kopia zapasowa</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Twoje postępy zapisują się automatycznie w pamięci tej przeglądarki.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-export-json"
+            type="button"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition cursor-pointer"
+          >
+            Eksportuj kopię (JSON)
+          </button>
+          <label class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+            Wczytaj kopię
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+          <button
+            id="btn-open-reset-modal"
+            type="button"
+            class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition cursor-pointer"
+          >
+            Resetuj postępy
+          </button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Własny modal potwierdzenia resetu (bez użycia window.confirm) -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+      <h3 class="text-base font-extrabold text-slate-900 mb-2">Wyzerować wszystkie postępy?</h3>
+      <p class="text-xs text-slate-600 leading-relaxed mb-5">
+        Spowoduje to odznaczenie wszystkich ukończonych treningów oraz usunięcie zapisanej historii pomiarów wagi. Tej operacji nie można cofnąć.
+      </p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="btn-cancel-reset" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+          Anuluj
+        </button>
+        <button id="btn-confirm-reset" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">
+          Tak, wyzeruj wszystko
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Aplikacja Checklisty Treningowej (90 kg -> 77 kg)
+     * Okres: 01.12.2026 (wtorek) - 13.05.2027 (czwartek)
+     * 24 tygodnie x 3 treningi (wtorek, środa, czwartek) = 72 treningi
+     */
+
+    const STORAGE_KEY_COMPLETED = 'fitness_plan_completed_v1';
+    const STORAGE_KEY_WEIGHTS = 'fitness_plan_weights_v1';
+    const START_WEIGHT = 90.0;
+    const GOAL_WEIGHT = 77.0;
+
+    // Opisy 4 etapów po 6 tygodni każdy
+    const STAGE_INFO = {
+      1: {
+        name: 'Etap 1: Adaptacja bazowa (Tyg. 1–6)',
+        shortName: 'Etap 1: Adaptacja bazowa',
+        description: 'Tygodnie 1–6: Bezpieczny powrót po długiej przerwie, przyzwyczajenie stawów i ścięgien, spokojne tętno.'
+      },
+      2: {
+        name: 'Etap 2: Budowanie wydolności (Tyg. 7–12)',
+        shortName: 'Etap 2: Budowanie wydolności',
+        description: 'Tygodnie 7–12: Wydłużanie czasu ciągłej pracy tlenowej i stopniowe zwiększanie nachylenia bieżni.'
+      },
+      3: {
+        name: 'Etap 3: Intensyfikacja marszu i schodów (Tyg. 13–18)',
+        shortName: 'Etap 3: Intensyfikacja',
+        description: 'Tygodnie 13–18: Wprowadzenie interwałów marszowych pod górę oraz dłuższych bloków na schodach.'
+      },
+      4: {
+        name: 'Etap 4: Szczyt formy i stabilizacja (Tyg. 19–24)',
+        shortName: 'Etap 4: Szczyt formy',
+        description: 'Tygodnie 19–24: Maksymalna efektywność spalania kalorii i utrwalenie docelowej wagi 77 kg.'
+      }
+    };
+
+    // Generowanie kompletnych 72 treningów (od wtorku 1 grudnia 2026)
+    function generateWorkoutPlan() {
+      const workouts = [];
+      // Data startowa: 1 grudnia 2026 (wtorek) w południe (brak problemów ze zmianą czasu)
+      const baseDate = new Date(2026, 11, 1, 12, 0, 0);
+
+      const polishMonths = [
+        'sty', 'lut', 'mar', 'kwi', 'maj', 'cze',
+        'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'
+      ];
+
+      // Konfiguracja progresji tydzień po tygodniu (24 tygodnie)
+      const weeklyConfigs = [
+        // ETAP 1: Tygodnie 1-6 (Adaptacja bazowa)
+        { tue: { dur: 35, desc: '5 min marsz 4,8 km/h (0%) + 25 min marsz 5,0 km/h (nachylenie 2%) + 5 min schłodzenie 4,3 km/h.' },
+          wed: { dur: 30, desc: '5 min spokojny rozruch + 20 min stałe tempo na niskim oporze (poz. 2–3) + 5 min wyciszenie.' },
+          thu: { dur: 25, desc: '5 min rozgrzewka (poz. 2) + 15 min równomierne wchodzenie (poz. 3) + 5 min spokojne zejście (poz. 1).' } },
+        { tue: { dur: 36, desc: '5 min marsz 4,8 km/h (0%) + 26 min marsz 5,1 km/h (nachylenie 2,5%) + 5 min schłodzenie 4,3 km/h.' },
+          wed: { dur: 32, desc: '5 min rozgrzewka + 22 min płynny rytm (opór niski, poz. 3) + 5 min schłodzenie.' },
+          thu: { dur: 27, desc: '5 min rozgrzewka (poz. 2) + 17 min stały krok bez podpierania (poz. 3–4) + 5 min wyciszenie.' } },
+        { tue: { dur: 38, desc: '5 min marsz 5,0 km/h (0%) + 28 min marsz 5,2 km/h (nachylenie 3%) + 5 min schłodzenie 4,4 km/h.' },
+          wed: { dur: 34, desc: '5 min rozgrzewka + 24 min równomierne tempo (poz. 3–4) + 5 min schłodzenie.' },
+          thu: { dur: 28, desc: '5 min rozgrzewka (poz. 2) + 18 min stałe tempo (poz. 4) + 5 min wyciszenie.' } },
+        { tue: { dur: 40, desc: '5 min marsz 5,0 km/h (0%) + 30 min marsz 5,3 km/h (nachylenie 3,5%) + 5 min schłodzenie 4,4 km/h. (Wigilia – opcja: 45 min marszu na zewnątrz)' },
+          wed: { dur: 35, desc: '5 min rozgrzewka + 25 min stała praca tlenowa (poz. 4) + 5 min schłodzenie.' },
+          thu: { dur: 30, desc: '5 min rozgrzewka (poz. 2) + 20 min stałe tempo (poz. 4) + 5 min wyciszenie.' } },
+        { tue: { dur: 40, desc: '5 min marsz 5,0 km/h (0%) + 30 min marsz 5,4 km/h (nachylenie 4%) + 5 min schłodzenie 4,4 km/h.' },
+          wed: { dur: 36, desc: '5 min rozgrzewka + 26 min równomierne tempo (poz. 4–5) + 5 min schłodzenie. (Sylwester – opcja: 40 min marszu)' },
+          thu: { dur: 30, desc: '5 min rozgrzewka (poz. 3) + 20 min płynny krok (poz. 4–5) + 5 min wyciszenie.' } },
+        { tue: { dur: 42, desc: '5 min marsz 5,0 km/h (0%) + 32 min marsz 5,4 km/h (nachylenie 4,5%) + 5 min schłodzenie 4,4 km/h.' },
+          wed: { dur: 38, desc: '5 min rozgrzewka + 28 min stałe tempo (poz. 5) + 5 min wyciszenie tętna.' },
+          thu: { dur: 32, desc: '5 min rozgrzewka (poz. 3) + 22 min stałe tempo (poz. 5) + 5 min wyciszenie.' } },
+
+        // ETAP 2: Tygodnie 7-12 (Budowanie wydolności)
+        { tue: { dur: 44, desc: '5 min marsz 5,1 km/h (1%) + 34 min marsz 5,5 km/h (nachylenie 5%) + 5 min schłodzenie 4,5 km/h.' },
+          wed: { dur: 38, desc: '5 min rozgrzewka + 28 min stały opór umiarkowany (poz. 5) + 5 min schłodzenie.' },
+          thu: { dur: 34, desc: '5 min rozgrzewka (poz. 3) + 24 min równe wchodzenie (poz. 5) + 5 min wyciszenie.' } },
+        { tue: { dur: 45, desc: '5 min marsz 5,1 km/h (1%) + 35 min marsz 5,5 km/h (nachylenie 5,5%) + 5 min schłodzenie 4,5 km/h.' },
+          wed: { dur: 40, desc: '5 min rozgrzewka + 30 min stałe tempo (poz. 5–6) + 5 min schłodzenie.' },
+          thu: { dur: 35, desc: '5 min rozgrzewka (poz. 3) + 25 min stała praca (poz. 5–6) + 5 min wyciszenie.' } },
+        { tue: { dur: 46, desc: '5 min marsz 5,2 km/h (1%) + 36 min marsz 5,6 km/h (nachylenie 5,5%) + 5 min schłodzenie 4,5 km/h.' },
+          wed: { dur: 40, desc: '5 min rozgrzewka + 30 min płynny rytm (poz. 6) + 5 min wyciszenie.' },
+          thu: { dur: 36, desc: '5 min rozgrzewka (poz. 3) + 26 min stałe tempo (poz. 6) + 5 min wyciszenie.' } },
+        { tue: { dur: 48, desc: '5 min marsz 5,2 km/h (1%) + 38 min marsz 5,6 km/h (nachylenie 6%) + 5 min schłodzenie 4,5 km/h.' },
+          wed: { dur: 42, desc: '5 min rozgrzewka + 32 min praca falowa: co 6 min zwiększ opór o 1 poziom na 2 min + 5 min schłodzenie.' },
+          thu: { dur: 38, desc: '5 min rozgrzewka (poz. 4) + 28 min równomierne tempo (poz. 6) + 5 min wyciszenie.' } },
+        { tue: { dur: 48, desc: '5 min marsz 5,2 km/h (1%) + 38 min marsz 5,7 km/h (nachylenie 6,5%) + 5 min schłodzenie 4,5 km/h.' },
+          wed: { dur: 42, desc: '5 min rozgrzewka + 32 min stałe tempo (poz. 6) + 5 min schłodzenie.' },
+          thu: { dur: 38, desc: '5 min rozgrzewka (poz. 4) + 28 min stałe tempo (poz. 6–7) + 5 min wyciszenie.' } },
+        { tue: { dur: 45, desc: 'Tydzień regeneracyjny: 5 min rozgrzewka + 35 min spokojny marsz 5,4 km/h (nachylenie 4,5%) + 5 min schłodzenie.' },
+          wed: { dur: 38, desc: 'Tydzień regeneracyjny: 5 min rozgrzewka + 28 min płynne, lekkie tempo (poz. 5) + 5 min schłodzenie.' },
+          thu: { dur: 35, desc: 'Tydzień regeneracyjny: 5 min rozgrzewka + 25 min spokojny rytm (poz. 5) + 5 min wyciszenie.' } },
+
+        // ETAP 3: Tygodnie 13-18 (Intensyfikacja marszu i schodów)
+        { tue: { dur: 50, desc: '5 min rozgrzewka + 40 min interwały marszowe: 4 min (5,7 km/h, 7%) / 2 min (5,2 km/h, 4%) + 5 min wyciszenie.' },
+          wed: { dur: 44, desc: '5 min rozgrzewka + 34 min stałe tempo (poz. 6–7) + 5 min schłodzenie.' },
+          thu: { dur: 40, desc: '5 min rozgrzewka (poz. 4) + 20 min schody (poz. 6–7) + 10 min marsz na bieżni (5,4 km/h, 3%) + 5 min wyciszenie.' } },
+        { tue: { dur: 50, desc: '5 min rozgrzewka + 40 min interwały marszowe: 4 min (5,8 km/h, 7,5%) / 2 min (5,2 km/h, 4%) + 5 min wyciszenie.' },
+          wed: { dur: 45, desc: '5 min rozgrzewka + 35 min praca falowa (zmiana oporu co 5 min) + 5 min schłodzenie.' },
+          thu: { dur: 40, desc: '5 min rozgrzewka (poz. 4) + 22 min schody (poz. 7) + 8 min marsz na bieżni (5,5 km/h, 3%) + 5 min wyciszenie.' } },
+        { tue: { dur: 52, desc: '5 min rozgrzewka + 42 min marsz pod górę: 5 min (5,8 km/h, 7,5%) / 2 min (5,3 km/h, 4,5%) + 5 min wyciszenie.' },
+          wed: { dur: 45, desc: '5 min rozgrzewka + 35 min stałe tempo (poz. 7) + 5 min schłodzenie.' },
+          thu: { dur: 42, desc: '5 min rozgrzewka (poz. 4) + 24 min schody (poz. 7) + 8 min marsz na bieżni (5,5 km/h, 3,5%) + 5 min wyciszenie.' } },
+        { tue: { dur: 52, desc: '5 min rozgrzewka + 42 min marsz zmienny: 5 min (5,8 km/h, 8%) / 2 min (5,3 km/h, 4,5%) + 5 min wyciszenie.' },
+          wed: { dur: 46, desc: '5 min rozgrzewka + 36 min praca falowa (poz. 6–8) + 5 min schłodzenie.' },
+          thu: { dur: 42, desc: '5 min rozgrzewka (poz. 4) + 25 min schody (poz. 7–8) + 7 min marsz na bieżni (5,5 km/h, 4%) + 5 min wyciszenie.' } },
+        { tue: { dur: 54, desc: '5 min rozgrzewka + 44 min marsz pod górę: 5 min (5,9 km/h, 8%) / 2 min (5,3 km/h, 5%) + 5 min wyciszenie.' },
+          wed: { dur: 48, desc: '5 min rozgrzewka + 38 min stałe tempo (poz. 7) + 5 min schłodzenie.' },
+          thu: { dur: 44, desc: '5 min rozgrzewka (poz. 4) + 26 min schody (poz. 8) + 8 min marsz na bieżni (5,6 km/h, 4%) + 5 min wyciszenie.' } },
+        { tue: { dur: 45, desc: 'Tydzień regeneracyjny: 5 min rozgrzewka + 35 min marsz stały 5,5 km/h (nachylenie 5%) + 5 min wyciszenie.' },
+          wed: { dur: 40, desc: 'Tydzień regeneracyjny: 5 min rozgrzewka + 30 min spokojne tempo (poz. 6) + 5 min schłodzenie.' },
+          thu: { dur: 38, desc: 'Tydzień regeneracyjny: 5 min rozgrzewka + 28 min schody w równym rytmie (poz. 6) + 5 min wyciszenie.' } },
+
+        // ETAP 4: Tygodnie 19-24 (Szczyt formy i stabilizacja)
+        { tue: { dur: 55, desc: '5 min rozgrzewka + 45 min marsz zmienny: 5 min (5,9 km/h, 8,5%) / 2 min (5,4 km/h, 5%) + 5 min wyciszenie.' },
+          wed: { dur: 48, desc: '5 min rozgrzewka + 38 min praca falowa (poz. 7–8) + 5 min schłodzenie.' },
+          thu: { dur: 45, desc: '5 min rozgrzewka (poz. 4) + 27 min schody (poz. 8) + 8 min marsz na bieżni (5,6 km/h, 4,5%) + 5 min wyciszenie.' } },
+        { tue: { dur: 55, desc: '5 min rozgrzewka + 45 min marsz pod górę stały: 5,8 km/h (nachylenie 8%) + 5 min wyciszenie.' },
+          wed: { dur: 50, desc: '5 min rozgrzewka + 40 min stałe tempo (poz. 7–8) + 5 min schłodzenie.' },
+          thu: { dur: 45, desc: '5 min rozgrzewka (poz. 4) + 28 min schody (poz. 8–9) + 7 min marsz na bieżni (5,6 km/h, 4,5%) + 5 min wyciszenie.' } },
+        { tue: { dur: 55, desc: '5 min rozgrzewka + 45 min interwały marszowe: 6 min (6,0 km/h, 8,5%) / 2 min (5,4 km/h, 5%) + 5 min wyciszenie.' },
+          wed: { dur: 50, desc: '5 min rozgrzewka + 40 min praca falowa (co 4 min zmiana oporu) + 5 min schłodzenie.' },
+          thu: { dur: 45, desc: '5 min rozgrzewka (poz. 5) + 28 min schody (poz. 9) + 7 min marsz na bieżni (5,7 km/h, 5%) + 5 min wyciszenie.' } },
+        { tue: { dur: 55, desc: '5 min rozgrzewka + 45 min marsz pod górę: 6 min (6,0 km/h, 9%) / 2 min (5,4 km/h, 5%) + 5 min wyciszenie.' },
+          wed: { dur: 50, desc: '5 min rozgrzewka + 40 min stałe tempo (poz. 8) + 5 min schłodzenie.' },
+          thu: { dur: 45, desc: '5 min rozgrzewka (poz. 5) + 30 min schody (poz. 9) + 5 min marsz na bieżni (5,7 km/h, 5%) + 5 min wyciszenie.' } },
+        { tue: { dur: 55, desc: '5 min rozgrzewka + 45 min marsz pod górę stały: 5,9 km/h (nachylenie 8,5%) + 5 min wyciszenie.' },
+          wed: { dur: 50, desc: '5 min rozgrzewka + 40 min praca falowa (poz. 7–9) + 5 min schłodzenie.' },
+          thu: { dur: 45, desc: '5 min rozgrzewka (poz. 5) + 30 min schody (poz. 9) + 5 min marsz na bieżni (5,7 km/h, 5%) + 5 min wyciszenie.' } },
+        { tue: { dur: 55, desc: 'Tydzień finałowy: 5 min rozgrzewka + 45 min marsz zmienny: 6 min (6,0 km/h, 9%) / 2 min (5,4 km/h, 5%) + 5 min wyciszenie.' },
+          wed: { dur: 50, desc: 'Tydzień finałowy: 5 min rozgrzewka + 40 min stałe tempo (poz. 8) + 5 min schłodzenie.' },
+          thu: { dur: 45, desc: 'FINAŁ PLANU (Sesja 72/72): 5 min rozgrzewka + 30 min schody (poz. 9) + 5 min marsz (5,7 km/h, 5%) + 5 min wyciszenie. Ważenie kontrolne rano!' } }
+      ];
+
+      let idCounter = 1;
+
+      for (let weekIndex = 0; weekIndex < 24; weekIndex++) {
+        const weekNum = weekIndex + 1;
+        const stage = Math.floor(weekIndex / 6) + 1;
+        const cfg = weeklyConfigs[weekIndex];
+
+        const daysSpec = [
+          { offsetDays: weekIndex * 7 + 0, dayName: 'Wtorek', machine: 'Bieżnia (Marsz)', badgeColor: 'bg-teal-50 text-teal-700 border-teal-200', data: cfg.tue },
+          { offsetDays: weekIndex * 7 + 1, dayName: 'Środa', machine: 'Steper', badgeColor: 'bg-sky-50 text-sky-700 border-sky-200', data: cfg.wed },
+          { offsetDays: weekIndex * 7 + 2, dayName: 'Czwartek', machine: 'Schody (StairMaster)', badgeColor: 'bg-amber-50 text-amber-800 border-amber-200', data: cfg.thu }
+        ];
+
+        for (const item of daysSpec) {
+          const d = new Date(baseDate.getTime() + item.offsetDays * 24 * 60 * 60 * 1000);
+          const dayStr = String(d.getDate()).padStart(2, '0');
+          const monthNumStr = String(d.getMonth() + 1).padStart(2, '0');
+          const yearStr = d.getFullYear();
+
+          workouts.push({
+            id: idCounter++,
+            week: weekNum,
+            stage: stage,
+            dateFormatted: `${dayStr}.${monthNumStr}.${yearStr}`,
+            datePretty: `${d.getDate()} ${polishMonths[d.getMonth()]} ${yearStr}`,
+            dayName: item.dayName,
+            time: '21:00',
+            machine: item.machine,
+            badgeColor: item.badgeColor,
+            duration: item.data.dur,
+            description: item.data.desc
+          });
+        }
+      }
+
+      return workouts;
+    }
+
+    const ALL_WORKOUTS = generateWorkoutPlan();
+
+    // Stan aplikacji
+    let completedIds = new Set();
+    let weightEntries = [];
+    let currentStageFilter = 'all';
+    let currentStatusFilter = 'all';
+
+    // Odczyt z localStorage
+    function loadState() {
+      try {
+        const savedCompleted = localStorage.getItem(STORAGE_KEY_COMPLETED);
+        if (savedCompleted) {
+          const parsed = JSON.parse(savedCompleted);
+          if (Array.isArray(parsed)) {
+            completedIds = new Set(parsed);
+          }
+        }
+      } catch (e) {
+        console.error('Błąd odczytu treningów z localStorage:', e);
+      }
+
+      try {
+        const savedWeights = localStorage.getItem(STORAGE_KEY_WEIGHTS);
+        if (savedWeights) {
+          const parsedW = JSON.parse(savedWeights);
+          if (Array.isArray(parsedW) && parsedW.length > 0) {
+            weightEntries = parsedW;
+          }
+        }
+      } catch (e) {
+        console.error('Błąd odczytu wagi z localStorage:', e);
+      }
+
+      // Jeśli brak pomiarów, ustaw punkt startowy 90.0 kg
+      if (weightEntries.length === 0) {
+        weightEntries = [
+          { id: Date.now(), date: '01.12.2026 (Start)', weight: START_WEIGHT }
+        ];
+      }
+    }
+
+    // Zapis do localStorage
+    function saveCompletedState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_COMPLETED, JSON.stringify(Array.from(completedIds)));
+      } catch (e) {
+        showToast('Nie udało się zapisać danych w przeglądarce', true);
+      }
+    }
+
+    function saveWeightState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_WEIGHTS, JSON.stringify(weightEntries));
+      } catch (e) {
+        showToast('Nie udało się zapisać pomiaru wagi', true);
+      }
+    }
+
+    // Powiadomienie toast
+    let toastTimeout = null;
+    function showToast(message, isError = false) {
+      const box = document.getElementById('toast-box');
+      const msgEl = document.getElementById('toast-message');
+      const iconEl = document.getElementById('toast-icon');
+
+      msgEl.textContent = message;
+      iconEl.textContent = isError ? '!' : '✓';
+      iconEl.className = isError ? 'text-rose-400 font-bold' : 'text-teal-400 font-bold';
+
+      box.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    }
+
+    // Aktualizacja górnych kart statystyk
+    function updateSummaryStats() {
+      const total = ALL_WORKOUTS.length;
+      const done = completedIds.size;
+      const remaining = total - done;
+      const percent = Math.round((done / total) * 100);
+
+      document.getElementById('workout-completed-count').textContent = done;
+      document.getElementById('workout-remaining-count').textContent = `Pozostało: ${remaining}`;
+      document.getElementById('workout-percent').textContent = `${percent}%`;
+      document.getElementById('workout-progress-bar').style.width = `${percent}%`;
+
+      // Wyznacz aktualny etap na podstawie pierwszego nieukończonego treningu
+      const nextWorkout = ALL_WORKOUTS.find(w => !completedIds.has(w.id));
+      const stageBadge = document.getElementById('current-stage-badge');
+      if (nextWorkout) {
+        stageBadge.textContent = STAGE_INFO[nextWorkout.stage].shortName;
+      } else {
+        stageBadge.textContent = 'Plan ukończony w 100%!';
+      }
+
+      // Aktualizacja statystyk wagi
+      const latestEntry = weightEntries[weightEntries.length - 1];
+      const currentW = latestEntry ? Number(latestEntry.weight) : START_WEIGHT;
+      const lost = START_WEIGHT - currentW;
+      const toGoal = Math.max(0, currentW - GOAL_WEIGHT);
+
+      const totalToLose = START_WEIGHT - GOAL_WEIGHT; // 13 kg
+      const weightProgressPct = Math.min(100, Math.max(0, Math.round((lost / totalToLose) * 100)));
+
+      document.getElementById('current-weight-display').textContent = currentW.toFixed(1);
+      document.getElementById('weight-to-goal-display').textContent = `${toGoal.toFixed(1)} kg`;
+      document.getElementById('weight-progress-bar').style.width = `${weightProgressPct}%`;
+
+      const lostBadge = document.getElementById('weight-lost-badge');
+      if (lost > 0) {
+        lostBadge.textContent = `-${lost.toFixed(1)} kg`;
+        lostBadge.className = 'text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg';
+      } else if (lost < 0) {
+        lostBadge.textContent = `+${Math.abs(lost).toFixed(1)} kg`;
+        lostBadge.className = 'text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg';
+      } else {
+        lostBadge.textContent = '0.0 kg';
+        lostBadge.className = 'text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg';
+      }
+    }
+
+    // Renderowanie historii wagi
+    function renderWeightHistory() {
+      const listEl = document.getElementById('weight-history-list');
+      listEl.innerHTML = '';
+
+      const reversed = [...weightEntries].reverse();
+      reversed.forEach((entry, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-100';
+
+        const isInitial = weightEntries.length === 1 && idx === 0;
+
+        row.innerHTML = `
+          <div>
+            <span class="font-bold text-slate-900">${Number(entry.weight).toFixed(1)} kg</span>
+            <span class="text-xs text-slate-500 ml-2">${entry.date}</span>
+          </div>
+          ${!isInitial ? `<button type="button" data-weight-id="${entry.id}" class="btn-del-weight text-xs text-rose-600 hover:text-rose-800 font-semibold px-2 py-1 rounded-lg cursor-pointer">Usuń</button>` : '<span class="text-[11px] text-slate-400">Baza</span>'}
+        `;
+        listEl.appendChild(row);
+      });
+
+      // Obsługa usuwania pojedynczego wpisu wagi
+      listEl.querySelectorAll('.btn-del-weight').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idToDel = Number(btn.getAttribute('data-weight-id'));
+          weightEntries = weightEntries.filter(item => item.id !== idToDel);
+          if (weightEntries.length === 0) {
+            weightEntries = [{ id: Date.now(), date: '01.12.2026 (Start)', weight: START_WEIGHT }];
+          }
+          saveWeightState();
+          updateSummaryStats();
+          renderWeightHistory();
+          showToast('Usunięto pomiar wagi');
+        });
+      });
+    }
+
+    // Renderowanie listy treningów
+    function renderWorkouts() {
+      const container = document.getElementById('workouts-container');
+      const emptyState = document.getElementById('empty-state');
+      const visibleCounter = document.getElementById('visible-counter');
+      const stageDescText = document.getElementById('stage-description-text');
+
+      if (currentStageFilter === 'all') {
+        stageDescText.textContent = 'Wyświetlasz cały 24-tygodniowy plan redukcyjny (01.12.2026 – 13.05.2027).';
+      } else {
+        stageDescText.textContent = STAGE_INFO[currentStageFilter].description;
+      }
+
+      const filtered = ALL_WORKOUTS.filter(w => {
+        const matchesStage = currentStageFilter === 'all' || w.stage === Number(currentStageFilter);
+        const isDone = completedIds.has(w.id);
+        const matchesStatus =
+          currentStatusFilter === 'all' ||
+          (currentStatusFilter === 'done' && isDone) ||
+          (currentStatusFilter === 'todo' && !isDone);
+        return matchesStage && matchesStatus;
+      });
+
+      visibleCounter.textContent = `${filtered.length} ${filtered.length === 1 ? 'trening' : (filtered.length >= 2 && filtered.length <= 4 ? 'treningi' : 'treningów')}`;
+
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      // Znajdź pierwszy nieukończony trening ogółem (żeby oznaczyć go jako "Następny")
+      const nextWorkoutObj = ALL_WORKOUTS.find(w => !completedIds.has(w.id));
+      const nextWorkoutId = nextWorkoutObj ? nextWorkoutObj.id : null;
+
+      let lastRenderedStage = null;
+
+      filtered.forEach(workout => {
+        // Nagłówek etapu przy przejściu do kolejnego etapu w widoku "Wszystkie"
+        if (currentStageFilter === 'all' && workout.stage !== lastRenderedStage) {
+          lastRenderedStage = workout.stage;
+          const stageHeader = document.createElement('div');
+          stageHeader.className = 'pt-3 pb-1 flex items-center justify-between';
+          stageHeader.innerHTML = `
+            <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-600">${STAGE_INFO[workout.stage].name}</h2>
+          `;
+          container.appendChild(stageHeader);
+        }
+
+        const isDone = completedIds.has(workout.id);
+        const isNext = workout.id === nextWorkoutId;
+
+        const card = document.createElement('div');
+        card.id = `workout-card-${workout.id}`;
+        card.className = `group rounded-2xl border p-4 sm:p-5 transition-all duration-200 cursor-pointer select-none ${
+          isDone
+            ? 'bg-slate-50/90 border-slate-200/80 opacity-85'
+            : isNext
+              ? 'bg-white border-teal-500 ring-2 ring-teal-500/15 shadow-sm'
+              : 'bg-white border-slate-200 hover:border-slate-300 shadow-xs'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3.5 sm:gap-4">
+            <!-- Przycisk Checkbox -->
+            <button
+              type="button"
+              aria-label="Oznacz trening #${workout.id} jako ${isDone ? 'niewykonany' : 'wykonany'}"
+              class="mt-0.5 w-7 h-7 sm:w-8 sm:h-8 rounded-xl border-2 flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                isDone
+                  ? 'bg-teal-600 border-teal-600 text-white check-animate'
+                  : 'bg-white border-slate-300 group-hover:border-teal-500 text-transparent'
+              }"
+            >
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </button>
+
+            <!-- Treść karty treningu -->
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-extrabold text-slate-400">#${workout.id}</span>
+                  <span class="text-sm sm:text-base font-extrabold ${isDone ? 'line-through text-slate-500' : 'text-slate-900'}">
+                    ${workout.dayName}, ${workout.dateFormatted}
+                  </span>
+                  <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                    godz. ${workout.time} • Tydz. ${workout.week}
+                  </span>
+                  ${isNext ? '<span class="text-[11px] font-bold uppercase tracking-wide bg-teal-600 text-white px-2 py-0.5 rounded-md">Następny</span>' : ''}
+                </div>
+
+                <!-- Czas trwania -->
+                <span class="text-xs font-extrabold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg shrink-0">
+                  ⏱ ${workout.duration} min
+                </span>
+              </div>
+
+              <!-- Etykieta urządzenia -->
+              <div class="mb-2">
+                <span class="inline-flex items-center text-xs font-bold px-2.5 py-0.5 rounded-lg border ${workout.badgeColor}">
+                  ${workout.machine}
+                </span>
+              </div>
+
+              <!-- Opis treningu -->
+              <p class="text-xs sm:text-sm leading-relaxed ${isDone ? 'text-slate-400 line-through' : 'text-slate-700'}">
+                ${workout.description}
+              </p>
+            </div>
+          </div>
+        `;
+
+        // Kliknięcie całej karty przełącza status ukończenia
+        card.addEventListener('click', () => {
+          toggleWorkoutCompletion(workout.id);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // Przełączenie statusu treningu
+    function toggleWorkoutCompletion(id) {
+      if (completedIds.has(id)) {
+        completedIds.delete(id);
+        showToast(`Cofnięto odznaczenie treningu #${id}`);
+      } else {
+        completedIds.add(id);
+        showToast(`Brawo! Trening #${id} ukończony`);
+      }
+
+      saveCompletedState();
+      updateSummaryStats();
+      renderWorkouts();
+    }
+
+    // Przewijanie do najbliższego nieukończonego treningu
+    function scrollToNextWorkout() {
+      const nextWorkout = ALL_WORKOUTS.find(w => !completedIds.has(w.id));
+      if (!nextWorkout) {
+        showToast('Wszystkie 72 treningi są już ukończone!');
+        return;
+      }
+
+      // Jeśli filtr ukrywa ten trening, zresetuj filtry
+      let cardEl = document.getElementById(`workout-card-${nextWorkout.id}`);
+      if (!cardEl) {
+        currentStageFilter = 'all';
+        currentStatusFilter = 'all';
+        syncFilterButtonsUI();
+        renderWorkouts();
+        cardEl = document.getElementById(`workout-card-${nextWorkout.id}`);
+      }
+
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        cardEl.classList.remove('highlight-next');
+        void cardEl.offsetWidth; // wymuszenie restartu animacji CSS
+        cardEl.classList.add('highlight-next');
+      }
+    }
+
+    // Aktualizacja wyglądu przycisków filtrów
+    function syncFilterButtonsUI() {
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-stage') === currentStageFilter;
+        btn.className = isSelected
+          ? 'stage-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white transition cursor-pointer shrink-0'
+          : 'stage-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer shrink-0';
+      });
+
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-status') === currentStatusFilter;
+        btn.className = isSelected
+          ? 'status-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-teal-600 text-white transition cursor-pointer'
+          : 'status-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+      });
+    }
+
+    // Inicjalizacja nasłuchiwaczy zdarzeń
+    function initEventListeners() {
+      // Filtry etapów
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentStageFilter = btn.getAttribute('data-stage');
+          syncFilterButtonsUI();
+          renderWorkouts();
+        });
+      });
+
+      // Filtry statusów
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentStatusFilter = btn.getAttribute('data-status');
+          syncFilterButtonsUI();
+          renderWorkouts();
+        });
+      });
+
+      // Reset filtrów z pustego stanu
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        currentStageFilter = 'all';
+        currentStatusFilter = 'all';
+        syncFilterButtonsUI();
+        renderWorkouts();
+      });
+
+      // Przejdź do najbliższego treningu
+      document.getElementById('btn-scroll-next').addEventListener('click', scrollToNextWorkout);
+
+      // Formularz zapisu wagi
+      document.getElementById('weight-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('weight-input');
+        const val = parseFloat(input.value.replace(',', '.'));
+
+        if (isNaN(val) || val < 40 || val > 250) {
+          showToast('Wpisz poprawną wagę w kilogramach', true);
+          return;
+        }
+
+        const now = new Date();
+        const dateStr = `${String(now.getDate()).padStart(2, '0')}.${String(now.getMonth() + 1).padStart(2, '0')}.${now.getFullYear()}`;
+
+        weightEntries.push({
+          id: Date.now(),
+          date: dateStr,
+          weight: Math.round(val * 10) / 10
+        });
+
+        input.value = '';
+        saveWeightState();
+        updateSummaryStats();
+        renderWeightHistory();
+        showToast(`Zapisano nową wagę: ${val.toFixed(1)} kg`);
+      });
+
+      // Historia wagi (pokaż / ukryj)
+      const historyPanel = document.getElementById('weight-history-panel');
+      document.getElementById('btn-toggle-weight-history').addEventListener('click', () => {
+        renderWeightHistory();
+        historyPanel.classList.toggle('hidden');
+      });
+      document.getElementById('btn-close-weight-history').addEventListener('click', () => {
+        historyPanel.classList.add('hidden');
+      });
+
+      // Wskazówki wieczorne (rozwiń / zwiń)
+      const tipsContent = document.getElementById('tips-content');
+      const tipsChevron = document.getElementById('tips-chevron');
+      document.getElementById('btn-toggle-tips').addEventListener('click', () => {
+        tipsContent.classList.toggle('hidden');
+        tipsChevron.classList.toggle('rotate-180');
+      });
+
+      // Eksport kopii zapasowej JSON
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const backupData = {
+          app: 'ChecklistaTreningowa_90_77',
+          exportedAt: new Date().toISOString(),
+          completedIds: Array.from(completedIds),
+          weightEntries: weightEntries
+        };
+        const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `postepy_treningowe_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Pobrano plik kopii zapasowej JSON');
+      });
+
+      // Import kopii zapasowej JSON
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const parsed = JSON.parse(event.target.result);
+            if (Array.isArray(parsed.completedIds)) {
+              completedIds = new Set(parsed.completedIds);
+              saveCompletedState();
+            }
+            if (Array.isArray(parsed.weightEntries) && parsed.weightEntries.length > 0) {
+              weightEntries = parsed.weightEntries;
+              saveWeightState();
+            }
+            updateSummaryStats();
+            renderWeightHistory();
+            renderWorkouts();
+            showToast('Pomyślnie wczytano kopię postępów!');
+          } catch (err) {
+            showToast('Nieprawidłowy format pliku kopii zapasowej', true);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Modal resetowania danych
+      const resetModal = document.getElementById('reset-modal');
+      document.getElementById('btn-open-reset-modal').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        completedIds.clear();
+        weightEntries = [{ id: Date.now(), date: '01.12.2026 (Start)', weight: START_WEIGHT }];
+        saveCompletedState();
+        saveWeightState();
+        updateSummaryStats();
+        renderWeightHistory();
+        renderWorkouts();
+        resetModal.classList.add('hidden');
+        showToast('Wszystkie postępy zostały wyzerowane');
+      });
+    }
+
+    // Start aplikacji
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateSummaryStats();
+      renderWorkouts();
+      initEventListeners();
+    });
+  </script>
+</body>
+</html>
